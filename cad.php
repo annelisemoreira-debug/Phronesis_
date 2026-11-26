@@ -15,7 +15,14 @@ if (isset($_POST['credential'])) {
 if ($acao == "cadastro") { 
     $email = $_POST['email'] ?? '';
     $senha = $_POST['senha'] ?? '';
-    $nome = $_POST['nome'] ?? '';
+    $nome = trim($_POST['nome'] ?? '');
+
+    // Nome: apenas letras (com acentos) e espaços
+    if (!preg_match('/^[A-Za-zÀ-ÖØ-öø-ÿ ]+$/u', $nome)) {
+        $_SESSION['status_cadastro'] = "erro_geral";
+        header("Location: cadastro.php");
+        exit();
+    }
     $telefone = $_POST['telefone'] ?? '';
 
     if (empty($email) || empty($senha)) {

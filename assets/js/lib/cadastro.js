@@ -25,6 +25,28 @@ function handleTelefone(event) {
     event.target.value = telefoneMask(event.target.value);
 }
 
+// === FILTRO DO NOME (apenas letras e espaços) ===
+function handleNome(event) {
+    // Espera o navegador terminar de montar o acento (´ + a = á)
+    if (event.isComposing) return;
+
+    const input = event.target;
+    const limpar = (texto) => texto
+        .normalize('NFC')
+        .replace(/[^A-Za-zÀ-ÖØ-öø-ÿ ]/g, "") // remove números, símbolos, emojis etc.
+        .replace(/ {2,}/g, " ")              // evita espaços repetidos
+        .replace(/^ /, "");                  // evita espaço no início
+
+    const novoValor = limpar(input.value);
+
+    if (novoValor !== input.value) {
+        // Mantém o cursor no lugar ao editar no meio do nome
+        const posicao = limpar(input.value.substring(0, input.selectionStart)).length;
+        input.value = novoValor;
+        input.setSelectionRange(posicao, posicao);
+    }
+}
+
 // === ALERTAS DA SENHA ===
 
 // Toast original (validação no navegador)
@@ -84,6 +106,12 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+        const inputNome = document.getElementById('nome');
+    if (inputNome) {
+        inputNome.addEventListener('input', handleNome);
+        inputNome.addEventListener('compositionend', handleNome);
+    }
+
     // === 2. MÁSCARA EM TEMPO REAL NO TELEFONE ===
     if (inputTelefone) {
         inputTelefone.addEventListener('input', handleTelefone);
@@ -102,7 +130,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // === 4. VALIDAÇÕES DO FORMULÁRIO (SUBMIT) ===
     if (formCadastro) {
         formCadastro.addEventListener('submit', function (e) {
-            const nome = document.getElementById('nome').value.trim();
+            const nome = document.getElementById('nome').value.normalize('NFC').trim();
             const email = document.getElementById('email').value.trim();
             const senha = inputSenha ? inputSenha.value : '';
             const telefone = inputTelefone ? inputTelefone.value : '';
@@ -118,6 +146,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (!nome || !email || !senha || !telefone) {
                 bloquear('warning', "Por favor, preencha todos os campos.");
+            } else if (!/^[A-Za-zÀ-ÖØ-öø-ÿ ]+$/.test(nome)) {
+                bloquear('warning', "O nome deve conter apenas letras.");
             } else if (nome.length > LIMITES.nome) {
                 bloquear('warning', `O nome deve ter no máximo ${LIMITES.nome} caracteres.`);
             } else if (email.length > LIMITES.email) {
